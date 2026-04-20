@@ -1,0 +1,16 @@
+[phases.setup]
+nixPkgs = ["nodejs_20"]
+
+[phases.install]
+cmds = [
+  "npm install --prefix backend --ignore-scripts",
+  "npm install --prefix frontend"
+]
+
+[phases.build]
+cmds = [
+  "cd frontend && npx vite build"
+]
+
+[start]
+cmd = "node backend/src/server.js"
