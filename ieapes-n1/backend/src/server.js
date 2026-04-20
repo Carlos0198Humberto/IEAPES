@@ -5,7 +5,7 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const path = require('path');
 const fs = require('fs');
-const { initializeDatabase } = require('./database');
+const { initializeDatabase, getDb } = require('./database');
 const log = require('./logger');
 
 // node-sqlite3-wasm devuelve lastInsertRowid como BigInt. JSON.stringify
@@ -55,8 +55,8 @@ app.use('/api', cors(corsOptions));
 
 // === Body parsing ===
 // 5 MB es suficiente para subidas de fotos en base64 (que deberían migrarse a archivos)
-app.use(express.json({ limit: '5mb' }));
-app.use(express.urlencoded({ extended: true, limit: '5mb' }));
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // === Rate limiting ===
 // General: 300 req/15min por IP (suficiente para uso normal de un usuario)
@@ -189,6 +189,17 @@ app.use((err, req, res, next) => {
 });
 
 initializeDatabase();
+
+// Marca usuarios como offline si no tuvieron actividad en los últimos 3 minutos.
+// El middleware de auth ya actualiza ultimo_acceso y en_linea=1 en cada request,
+// así que este job es el único que los vuelve a 0.
+setInterval(() => {
+  try {
+    const cutoff = new Date(Date.now() - 3 * 60 * 1000).toISOString();
+    getDb().prepare('UPDATE users SET en_linea=0 WHERE en_linea=1 AND (ultimo_acceso IS NULL OR ultimo_acceso < ?)').run(cutoff);
+  } catch (_) {}
+}, 60 * 1000);
+
 app.listen(config.port, () => {
   log.info(`IEAPES N1 backend escuchando en :${config.port} (${config.isProd ? 'production' : 'development'})`);
   log.info('>>> SERVER BUILD: v2-assets-manual (fix MIME 2026-04-19) <<<');

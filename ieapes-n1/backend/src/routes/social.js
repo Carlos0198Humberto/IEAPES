@@ -144,7 +144,7 @@ router.get('/chat', (req, res) => {
   const result = users.map(u => {
     const noLeidos = db.prepare('SELECT COUNT(*) as c FROM chat_mensajes WHERE para_user_id=? AND de_user_id=? AND leido=0').get(myId, u.id);
     const ultimo = db.prepare('SELECT mensaje,created_at FROM chat_mensajes WHERE (de_user_id=? AND para_user_id=?) OR (de_user_id=? AND para_user_id=?) ORDER BY created_at DESC').get(myId,u.id,u.id,myId);
-    return { ...u, noLeidos:noLeidos?.c||0, ultimoMensaje:ultimo };
+    return { ...u, mensajes_no_leidos:noLeidos?.c||0, ultimoMensaje:ultimo };
   });
   res.json(result);
 });
